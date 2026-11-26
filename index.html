@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Lista de tarefas moderna, responsiva e offline com banco SQLite local exportável.">
+    <meta name="theme-color" content="#4f46e5" id="meta-theme-color">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Tarefas">
+    <title>Minhas Tarefas — SQLite</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sql.js@1/dist/sql-wasm.js"></script>
+</head>
+<body>
+    <main class="app-shell">
+        <div class="container">
+            <header class="app-header">
+                <div class="header-title-group">
+                    <div class="brand-badge" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>Minhas Tarefas</h1>
+                        <p class="subtitle">Organize seu dia — salvo em SQLite no dispositivo</p>
+                    </div>
+                </div>
+                <button id="theme-toggle" class="icon-btn theme-toggle-btn" type="button" aria-label="Alternar tema" title="Alternar tema">
+                    <span class="theme-icon" aria-hidden="true">🌙</span>
+                </button>
+            </header>
+
+            <section class="todo-input-section" aria-label="Nova tarefa">
+                <form id="todo-form" autocomplete="off">
+                    <div class="input-wrapper">
+                        <input
+                            type="text"
+                            id="todo-input"
+                            placeholder="O que precisa ser feito?"
+                            maxlength="200"
+                            aria-label="Descrição da tarefa"
+                            required
+                        >
+                    </div>
+                    <div class="form-controls">
+                        <select id="priority-input" aria-label="Prioridade da tarefa">
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média" selected>Média</option>
+                            <option value="Alta">Alta</option>
+                        </select>
+                        <button type="submit" id="add-btn" class="primary-btn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Adicionar</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="stats-card" aria-label="Resumo das tarefas">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-label">Total</span>
+                        <strong class="stat-value" id="total-count">0</strong>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Pendentes</span>
+                        <strong class="stat-value stat-pending" id="pending-count">0</strong>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Realizadas</span>
+                        <strong class="stat-value stat-completed" id="completed-count">0</strong>
+                    </div>
+                </div>
+                <div class="progress-wrapper" aria-label="Progresso de conclusão">
+                    <div class="progress-header">
+                        <span>Progresso</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-track">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filters-section" aria-label="Filtros e busca">
+                <div class="search-field">
+                    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="search"
+                        id="search-input"
+                        placeholder="Pesquisar tarefa..."
+                        aria-label="Pesquisar tarefa"
+                    >
+                </div>
+                <div class="filter-selects">
+                    <select id="filter-status" aria-label="Filtrar por status">
+                        <option value="all">Todos os status</option>
+                        <option value="pending">Pendentes</option>
+                        <option value="completed">Realizadas</option>
+                    </select>
+                    <select id="filter-priority" aria-label="Filtrar por prioridade">
+                        <option value="all">Todas prioridades</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Média">Média</option>
+                        <option value="Baixa">Baixa</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="list-toolbar" id="list-toolbar">
+                <span class="results-info" id="results-info">0 tarefas</span>
+                <button type="button" id="clear-completed-btn" class="text-danger-btn hidden">
+                    Limpar concluídas
+                </button>
+            </section>
+
+            <section class="todo-list-section" aria-label="Lista de tarefas">
+                <div id="loading" class="loading-state">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span>Inicializando banco SQLite...</span>
+                </div>
+                <div id="empty-state" class="empty-state hidden">
+                    <div class="empty-icon" aria-hidden="true">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="M8 10h8"></path>
+                            <path d="M8 14h5"></path>
+                        </svg>
+                    </div>
+                    <h2 id="empty-title">Nenhuma tarefa por aqui</h2>
+                    <p id="empty-subtitle">Adicione sua primeira tarefa acima para começar.</p>
+                </div>
+                <ul id="todo-list" class="todo-list"></ul>
+            </section>
+
+            <footer class="db-footer" aria-label="Gerenciamento do banco SQLite">
+                <div class="db-status">
+                    <span class="status-dot" id="db-status-dot" aria-hidden="true"></span>
+                    <span id="db-status-text">Carregando SQLite...</span>
+                </div>
+                <div class="db-actions">
+                    <button type="button" id="export-db-btn" class="secondary-btn" title="Baixar arquivo .sqlite no dispositivo">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Exportar .sqlite</span>
+                    </button>
+                    <button type="button" id="import-db-btn" class="secondary-btn" title="Importar arquivo .sqlite salvo">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <span>Importar .sqlite</span>
+                    </button>
+                    <input type="file" id="import-db-input" accept=".sqlite,.sqlite3,.db,application/x-sqlite3,application/vnd.sqlite3" hidden>
+                </div>
+            </footer>
+        </div>
+    </main>
+
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="db.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
