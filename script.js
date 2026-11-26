@@ -30,11 +30,14 @@ const exportDbBtn = document.getElementById('export-db-btn');
 const importDbBtn = document.getElementById('import-db-btn');
 const importDbInput = document.getElementById('import-db-input');
 
-// Tema e notificações
+// Tema, PWA e notificações
+const installAppBtn = document.getElementById('install-app-btn');
 const themeToggleBtn = document.getElementById('theme-toggle');
 const themeIconEl = themeToggleBtn.querySelector('.theme-icon');
 const metaThemeColor = document.getElementById('meta-theme-color');
 const toastContainer = document.getElementById('toast-container');
+
+let deferredInstallPrompt = null;
 
 // Estado em memória (espelho do SQLite)
 let allTodos = [];
@@ -515,13 +518,41 @@ function initTheme() {
     applyTheme(savedTheme || (systemPrefersDark ? 'dark' : 'light'));
 }
 
-// PWA SERVICE WORKER
+// PWA SERVICE WORKER E INSTALAÇÃO
 function registerServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         navigator.serviceWorker.register('./sw.js').catch((err) => {
             console.warn('Service Worker não registrado:', err);
         });
     }
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installAppBtn) {
+        installAppBtn.classList.remove('hidden');
+    }
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installAppBtn) {
+        installAppBtn.classList.add('hidden');
+    }
+    showToast('App instalado com sucesso!', 'success');
+});
+
+if (installAppBtn) {
+    installAppBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (outcome === 'accepted') {
+            installAppBtn.classList.add('hidden');
+        }
+    });
 }
 
 // EVENT LISTENERS

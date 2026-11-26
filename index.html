@@ -10,7 +10,8 @@
     <meta name="apple-mobile-web-app-title" content="Tarefas">
     <title>Minhas Tarefas — SQLite</title>
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/sql.js@1/dist/sql-wasm.js"></script>
@@ -30,9 +31,19 @@
                         <p class="subtitle">Organize seu dia — salvo em SQLite no dispositivo</p>
                     </div>
                 </div>
-                <button id="theme-toggle" class="icon-btn theme-toggle-btn" type="button" aria-label="Alternar tema" title="Alternar tema">
-                    <span class="theme-icon" aria-hidden="true">🌙</span>
-                </button>
+                <div class="header-actions">
+                    <button id="install-app-btn" class="install-btn hidden" type="button" aria-label="Instalar aplicativo" title="Instalar aplicativo">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Instalar</span>
+                    </button>
+                    <button id="theme-toggle" class="icon-btn theme-toggle-btn" type="button" aria-label="Alternar tema" title="Alternar tema">
+                        <span class="theme-icon" aria-hidden="true">🌙</span>
+                    </button>
+                </div>
             </header>
 
             <section class="todo-input-section" aria-label="Nova tarefa">
